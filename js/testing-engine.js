@@ -1,0 +1,52 @@
+/* Batch 04: testing and final-risk handoff. No flight RNG or API calls. */
+(()=>{'use strict';
+const events=window.MC_TESTING_EVENTS,components=window.MC_COMPONENTS;
+const clone=x=>JSON.parse(JSON.stringify(x)),clamp=x=>Math.max(0,Math.min(100,x));
+const byId=id=>events.find(e=>e.id===id),comp=id=>components.find(c=>c.id===id);
+const groups=['助推器與發射系統','衛星與軌道系統','Starship 返回與整體系統'];
+const project=(s,id)=>s.engineering.projects[id-1],r2=(s,id)=>project(s,id).reliabilityStage2??project(s,id).reliability;
+const abnormal=(p0,r)=>clamp(p0+.5*Math.max(0,80-r));
+const normal=r=>clamp(1+.1*(100-r));
+const staffDelay=(s,heavy)=>heavy&&(s.personnel.efficiency<80||s.personnel.fatigue>=60)?1:0;
+const reviewOptions=[{label:'結束測試',cost:0,delay:0,quality:0,heavy:false},{label:'追加檢查與修正',cost:3,delay:1,quality:3,heavy:false},{label:'完整複檢與修正',cost:6,delay:2,quality:6,heavy:true}];
+function validPairs(es){const pairs=[];for(let i=0;i<es.length;i++)for(let j=i+1;j<es.length;j++){const a=es[i],b=es[j];if(!(a.component||b.component)||(a.component&&a.component===b.component))continue;pairs.push([a,b]);}return pairs;}
+function refresh(s){const p=s.personnel;p.activeEffects=p.activeEffects.filter(f=>f.endDay>=s.day);const a=p.activeEffects.filter(f=>f.startDay<=s.day);p.efficiency=clamp(p.baseEfficiency+a.reduce((n,f)=>n+f.efficiency,0));p.fatigue=clamp(p.baseFatigue+a.reduce((n,f)=>n+f.fatigue,0));}
+function buildRisk(s,e,source,p0){return {componentId:e.component,componentName:comp(e.component).name,projectId:e.projectId,eventId:e.id,modeId:e.id,testId:e.id,p0,p:abnormal(p0,r2(s,e.projectId)),r2:r2(s,e.projectId),status:'unresolved',source,day:s.day};}
+function eligible(s,e){if(s.usedEventIds.includes(e.id))return false;if(!e.component)return true;const risk=s.componentRisks[e.component];return !risk||(risk.status==='unresolved'&&risk.testId===e.id);}
+function riskRows(s){return components.map(c=>{const risk=s.componentRisks[c.id],special=risk&&risk.status!=='resolved'&&risk.p!=null,raw=special?risk.p:normal(project(s,c.projectId).reliability);return {componentId:c.id,componentName:c.name,projectId:c.projectId,group:c.group,source:special?risk.source:'normal',status:special?risk.status:risk?.status==='resolved'?'resolved':'normal',testId:risk?.testId??null,modeId:risk?.modeId??null,p0:risk?.p0??null,r2:r2(s,c.projectId),rFinal:project(s,c.projectId).reliability,rawP:raw,p:clamp(raw*s.testing.riskMultiplier),emergencyRepaired:!!risk?.emergencyRepaired};});}
+window.MC_CREATE_TESTING=(getState,rng=()=>Math.random())=>{
+ const get=getState,pick=xs=>xs[Math.floor(rng()*xs.length)],t=s=>s.testing;
+ function begin(){const s=get();if(s.stage!=='testing')return {ok:false,error:'不在測試階段'};if(t(s).initialized)return {ok:true};
+ Object.assign(t(s),{initialized:true,currentGroup:0,daysCompleted:0,groups:groups.map((name,i)=>({id:i+1,name,daysCompleted:0,delayDays:0,status:'not_started',eventIds:[],review:null})),pending:null,finalRisks:null,multiplierApplied:false});
+ for(const risk of Object.values(s.componentRisks)){if(risk.status==='unresolved'&&risk.p==null)risk.p=abnormal(risk.p0,r2(s,risk.projectId));}
+ for(const pr of s.engineering.projects){if(r2(s,pr.id)>=80||Object.values(s.componentRisks).some(r=>r.projectId===pr.id&&r.status==='unresolved'))continue;
+ const pool=components.filter(c=>c.projectId===pr.id&&!s.componentRisks[c.id]);if(!pool.length){s.history.push({type:'LATENT_SKIPPED',stage:'testing',day:s.day,projectId:pr.id,reason:'無合法新部件模式'});continue;}
+ const c=pick(pool),e=byId(pick(c.testIds));const risk=buildRisk(s,e,'latent',10);s.componentRisks[c.id]=risk;s.history.push({type:'LATENT_RISK',stage:'testing',day:s.day,projectId:pr.id,risk:clone(risk)});}
+ setup(s);open(s);return {ok:true};}
+ function setup(s){const g=t(s).groups[t(s).currentGroup],es=events.filter(e=>e.group===g.id&&eligible(s,e));const priorities=es.filter(e=>e.component&&s.componentRisks[e.component]?.status==='unresolved').sort((a,b)=>{const x=s.componentRisks[a.component],y=s.componentRisks[b.component];return (x.source==='engineering'?1:2)-(y.source==='engineering'?1:2)||y.p-x.p||r2(s,a.projectId)-r2(s,b.projectId)||a.id.localeCompare(b.id);});let selected;
+ if(priorities.length>=2)selected=priorities.slice(0,2);
+ else if(priorities.length===1){const a=priorities[0],pool=es.filter(e=>e.id!==a.id&&(!a.component||a.component!==e.component));selected=[a,pick(pool)];}
+ else {const pairs=validPairs(es);if(!pairs.length)throw Error('No legal testing event pair');selected=[...pick(pairs)];if(rng()<.5)selected.reverse();}
+ if(selected.some(e=>!e))throw Error('Incomplete testing event pair');g.eventIds=selected.map(e=>e.id);g.status='in_progress';}
+ function open(s){refresh(s);const a=t(s),g=a.groups[a.currentGroup];if(!g){a.pending={kind:'readiness',day:s.day};return;}const rel=g.daysCompleted+1,kind=rel===5?'review':rel===2||rel===4?'event':'routine';const p={kind,day:s.day,groupId:g.id,relativeDay:rel,initialChoice:null,selectedChoice:null,projectId:null};
+ if(kind==='event'){const e=byId(g.eventIds[rel===2?0:1]);p.eventId=e.id;s.usedEventIds.push(e.id);if(e.component&&!s.componentRisks[e.component]){const risk=buildRisk(s,e,'testing',e.p0);s.componentRisks[e.component]=risk;s.history.push({type:'TEST_RISK_DISCOVERED',stage:'testing',day:s.day,risk:clone(risk)});}}
+ a.pending=p;}
+ const matches=(s,kind,day)=>s.stage==='testing'&&t(s).pending?.kind===kind&&t(s).pending.day===day;
+ function current(){const s=get(),p=t(s).pending;if(s.stage!=='testing'||!p)return null;return clone({...p,event:p.eventId?byId(p.eventId):null,reviewOptions:p.kind==='review'?reviewOptions:null});}
+ function record(s,delay=0){const a=t(s),g=a.groups[a.currentGroup];s.personnel.dailyRecords.push({stage:'testing',day:s.day,groupId:g.id,relativeDay:g.daysCompleted+1,efficiency:s.personnel.efficiency,fatigue:s.personnel.fatigue});g.daysCompleted++;a.daysCompleted++;g.delayDays+=delay;s.delayDays+=delay;s.elapsedDays+=1+delay;s.day+=1+delay;refresh(s);}
+ const snap=s=>({funds:s.funds,delayDays:s.delayDays,efficiency:s.personnel.efficiency,fatigue:s.personnel.fatigue,reliabilities:s.engineering.projects.map(p=>p.reliability)});
+ function pay(s,n){s.funds-=n;s.totalSpent+=n;}
+ function select(index,day){const s=get();if(!matches(s,'event',day)||![0,1,2].includes(index))return {ok:false};const p=t(s).pending;if(p.initialChoice===null)p.initialChoice=index;p.selectedChoice=index;return {ok:true};}
+ function confirmEvent(index,day){const s=get();if(!matches(s,'event',day)||t(s).pending.selectedChoice!==index||![0,1,2].includes(index))return {ok:false,error:'請先選擇方案。'};const p=t(s).pending,e=byId(p.eventId),o=e.options[index],before=snap(s),extra=staffDelay(s,o.heavy),delay=(o.delay||0)+extra;pay(s,o.cost);
+ let riskBefore=null,riskAfter=null;if(e.component){const risk=s.componentRisks[e.component];riskBefore=clone(risk);risk.p=clamp(risk.p*o.multiplier);risk.status=['unprocessed','mitigated','treated'][index];risk.testChoice='ABC'[index];risk.testDay=s.day;riskAfter=clone(risk);}
+ if(o.projectId)project(s,o.projectId).reliability=clamp(project(s,o.projectId).reliability+o.quality);
+ const effects=(o.effects||[]).map(f=>({eventId:e.id,efficiency:f.efficiency,fatigue:f.fatigue,startDay:s.day+f.offset,endDay:s.day+f.offset+f.duration}));s.personnel.activeEffects.push(...effects);refresh(s);
+ const h={type:'TESTING_EVENT',stage:'testing',day:s.day,groupId:p.groupId,eventId:e.id,title:e.title,tags:e.tags,initialChoice:'ABC'[p.initialChoice],finalChoice:'ABC'[index],choiceLabel:o.label,cost:o.cost,baseDelay:o.delay||0,staffDelay:extra,delayDays:delay,effects:clone(effects),riskBefore,riskAfter,before,after:snap(s)};record(s,delay);h.after.delayDays=s.delayDays;s.eventHistory.push(h);s.history.push(clone(h));open(s);return {ok:true};}
+ function advance(day){const s=get();if(!matches(s,'routine',day))return {ok:false,error:'不是例行測試日。'};record(s);open(s);return {ok:true};}
+ function settle(index,projectId,day){const s=get();if(!matches(s,'review',day)||![0,1,2].includes(index))return {ok:false,error:'不適用的測試結算。'};const a=t(s),g=a.groups[a.currentGroup],targets=g.id===1?[1,2]:[g.id+1];if(index&&!targets.includes(projectId))return {ok:false,error:'請指定本組的改善工程。'};const o=reviewOptions[index],before=snap(s),extra=staffDelay(s,o.heavy),delay=o.delay+extra;pay(s,o.cost);if(index)project(s,projectId).reliability=clamp(project(s,projectId).reliability+o.quality);const h={type:'TESTING_REVIEW',stage:'testing',day:s.day,groupId:g.id,choice:'ABC'[index],projectId:index?projectId:null,cost:o.cost,quality:o.quality,baseDelay:o.delay,staffDelay:extra,delayDays:delay,before,after:snap(s)};record(s,delay);h.after.delayDays=s.delayDays;g.review=clone(h);g.status='completed';s.history.push(h);a.currentGroup++;if(a.currentGroup<groups.length)setup(s);open(s);return {ok:true};}
+ function emergency(componentId,day){const s=get(),a=t(s);if(!matches(s,'readiness',day)||a.emergencyRepairUsed||!comp(componentId))return {ok:false,error:'緊急檢修全場限一次，請選擇有效部件。'};const c=comp(componentId),row=riskRows(s).find(r=>r.componentId===componentId),before=snap(s);let risk=s.componentRisks[componentId];if(!risk||risk.status==='resolved'){risk={...(risk||{}),componentId,componentName:c.name,projectId:c.projectId,source:'normal_emergency',p0:null,r2:r2(s,c.projectId),p:row.rawP,status:'normal_repaired'};s.componentRisks[componentId]=risk;}risk.p=clamp(row.rawP*.5);risk.emergencyRepaired=true;a.emergencyRepairUsed=true;pay(s,5);s.delayDays+=2;s.day+=2;s.elapsedDays+=2;refresh(s);s.history.push({type:'EMERGENCY_REPAIR',stage:'testing',day,componentId,cost:5,delayDays:2,before,after:snap(s),riskBefore:row.rawP,riskAfter:risk.p});open(s);return {ok:true};}
+ function go(day){const s=get(),a=t(s);if(!matches(s,'readiness',day)||a.multiplierApplied)return {ok:false,error:'發射準備尚未完成或已確認。'};a.finalRisks=Object.fromEntries(riskRows(s).map(r=>[r.componentId,r]));a.multiplierApplied=true;a.pending=null;s.stage='launch';s.history.push({type:'LAUNCH_APPROVED',stage:'launch',day:s.day,elapsedDays:s.elapsedDays,delayDays:s.delayDays,funds:s.funds,riskMultiplier:a.riskMultiplier,finalRisks:clone(a.finalRisks)});return {ok:true};}
+ return Object.freeze({begin,current,select,confirmEvent,advance,settle,emergency,go,risks:()=>clone(riskRows(get()))});
+};
+window.MC_TESTING_RULES=Object.freeze({abnormal,normal,staffDelay,validPairs,groups:Object.freeze(groups),reviewOptions:Object.freeze(reviewOptions)});
+})();

@@ -1,0 +1,102 @@
+/* Build 02.1 — mission-control visual skin. Load AFTER planning.css.
+   Appearance only: game-state and planning logic are unchanged. */
+#control.mc-stage {
+  --mc-line:#616161; --mc-muted:#b7b7b7; --mc-blue:#a7cfff; --mc-red:#ff8787;
+  background:#000; color:#fff; padding:0 clamp(18px,2.6vw,50px);
+  font-family:"Arial Narrow",Arial,"Microsoft JhengHei","PingFang TC",sans-serif;
+}
+#control .mc-header {min-height:64px;gap:16px;padding:10px 0;border-bottom:1px solid var(--mc-line);}
+#control .mc-brand {font-size:clamp(15px,1.65vw,30px);font-weight:800;letter-spacing:.035em;}
+#control .mc-brand span {font-size:.92em;color:#fff;font-weight:750;}
+#control .mc-header-right {gap:0;font-size:clamp(11px,1.05vw,19px);}
+#control .mc-header-right>span {padding:0 16px;}
+#control .mc-header-right>span+span {border-left:1px solid #888;padding-right:0;}
+#control .mc-main {gap:clamp(16px,2.1vh,30px);padding:clamp(17px,2.5vh,32px) 0 18px;}
+#control .mc-title {display:flex;align-items:center;justify-content:space-between;gap:20px;}
+#control .mc-title h1 {font-size:clamp(25px,2.4vw,43px);letter-spacing:.02em;white-space:nowrap;}
+#control .mc-title h1 span {font-size:.5em;}
+#control .mc-title p {margin:0;text-align:right;}
+#control .mc-overview {grid-template-columns:1.18fr 1fr;gap:clamp(25px,4vw,70px);padding-bottom:clamp(10px,1.4vh,20px);}
+#control .mc-overview>section {min-width:0;}
+#control h2 {font-size:clamp(15px,1.23vw,22px);letter-spacing:.035em;border-color:#666;margin-bottom:14px;padding-bottom:8px;}
+#control .mc-funds {gap:16px;}
+#control .mc-funds strong {font-size:clamp(34px,3.3vw,61px);font-weight:800;}
+#control .mc-funds small {font-size:clamp(10px,.87vw,15px);}
+#control .mc-fundbar {height:9px;margin:12px 0 21px;}
+#control .mc-meter {height:8px;border-radius:2px;}
+#control .mc-fundbar i,#control .mc-meter i {background:#eaeaea;}
+#control .mc-fundbar i.mc-over {background:var(--mc-red);}
+#control .mc-summary-data {gap:13px 15px;}
+#control .mc-summary-data b {text-align:right;}
+#control .mc-timeline {border-top:0;padding-top:11px;gap:15px;}
+#control .mc-timeline b {font-weight:800;}
+#control .mc-plan-form {min-height:0;}
+#control .mc-plan-form>h2 {margin:0 0 6px;}
+#control .mc-budget-row {border:0;min-height:82px;padding:9px 0;flex:1;gap:clamp(15px,2vw,35px);}
+#control .mc-budget-label h3 {font-weight:750;}
+#control .mc-options {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+#control .mc-options:not(:has(.mc-option:nth-child(3))) {grid-template-columns:repeat(2,minmax(0,1fr));}
+#control .mc-option-box {min-height:66px;border:1px solid transparent;background:#121212;padding:12px 17px;gap:15px;}
+#control .mc-option:hover .mc-option-box {background:#222;}
+#control .mc-option input:checked+.mc-option-box {background:#172635;border-color:var(--mc-blue);box-shadow:inset 3px 0 0 var(--mc-blue);}
+#control .mc-option input:focus-visible+.mc-option-box {outline-offset:-4px;}
+#control .mc-option-box strong {font-size:clamp(28px,2.6vw,48px);}
+#control .mc-option-box small {font-size:clamp(12px,1vw,17px);}
+#control .mc-plan-footer {border-top:1px solid var(--mc-line);margin-top:auto;padding:13px 0 0;min-height:61px;}
+#control .mc-btn {border-radius:0;}
+#control .mc-primary {background:#fff;color:#000;}
+#control .mc-primary:disabled {background:#252525;color:#999;}
+#control .mc-projects {flex:1;}
+#control .mc-project {padding:15px 0;border-color:#404040;}
+@media(min-width:761px){
+  #control .mc-budget-row{display:grid;grid-template-columns:21% 1fr;gap:0;flex:0 0 auto;padding:clamp(12px,2.5vh,25px) 0;min-height:82px;}
+  #control .mc-options{height:auto;}
+  #control .mc-budget-label{position:static;}
+}
+@media(max-width:760px){
+  #control .mc-title{align-items:flex-start;flex-direction:column;gap:6px;}
+  #control .mc-title p{text-align:left;}
+  #control .mc-overview{grid-template-columns:1fr;}
+  #control .mc-budget-row{grid-template-columns:1fr;}
+  #control .mc-option-box{padding:10px;gap:6px;}
+  #control .mc-header-right>span{padding:0 8px;}
+}
+
+/* HOME TRANSITION — display crop for the original 415×739 starship.launch.png only.
+   This does NOT alter the JPG. Keep the image source attribution on the home page.
+   A genuine transparent starship.launch.png will bypass these rules automatically. */
+#flying-rocket:has(#rocket-img[src$="/starship.launch.png"]) {
+  aspect-ratio: 180 / 585 !important;
+}
+#flying-rocket #rocket-img[src$="/starship.launch.png"] {
+  position:absolute;
+  width:230.5556%; /* original width / clipped width = 415 / 180 */
+  height:126.3248%; /* 739 / 585 */
+  max-width:none;
+  max-height:none;
+  left:-67.2222%; /* clipped left = 121 px */
+  top:-3.7607%; /* clipped top = 22 px */
+  object-fit:fill;
+  clip-path:polygon(
+    49.880% 2.977%, 51.084% 3.112%, 53.012% 4.601%, 55.904% 7.442%,
+    57.590% 8.390%, 68.916% 12.855%, 69.639% 16.509%, 62.892% 16.509%,
+    61.687% 17.862%, 61.687% 20.568%, 62.651% 23.951%, 63.373% 24.087%,
+    63.373% 24.628%, 62.410% 24.628%, 62.410% 59.269%, 71.807% 68.742%,
+    71.807% 79.296%, 62.651% 79.296%, 62.651% 80.108%, 61.446% 80.785%,
+    58.795% 81.461%, 55.181% 81.867%, 49.880% 82.003%, 44.819% 81.597%,
+    41.205% 81.055%, 39.036% 80.244%, 38.554% 79.432%, 29.398% 79.432%,
+    29.398% 68.742%, 38.072% 59.269%, 38.072% 24.763%, 37.108% 24.628%,
+    37.108% 24.087%, 38.072% 23.816%, 39.277% 19.892%, 38.795% 17.185%,
+    37.831% 16.509%, 30.843% 16.509%, 30.843% 13.126%, 42.651% 8.254%,
+    46.747% 4.330%, 48.434% 3.248%
+  );
+}
+
+/* 恢復原本的數字字體 */
+#control .mc-funds strong,
+#control .mc-option-box strong,
+#control .mc-stat b,
+#control .mc-summary-data b,
+#control .mc-timeline b {
+    font-family: Arial, sans-serif;
+}
