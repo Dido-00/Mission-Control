@@ -1,0 +1,11 @@
+/* v9.1: shared handbook; normal document scrolling + a modal for in-game help. */
+.guide-intro{border-bottom:2px solid #171b1f;padding-bottom:18px;margin-bottom:20px}
+.guide-intro h1{font-size:clamp(32px,4vw,58px);margin:8px 0;line-height:1.15}
+.guide-intro p,.guide-grid p{font-size:14px;line-height:1.75;margin:8px 0;color:#414950}
+.guide-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 42px;margin-bottom:20px}
+.guide-grid section{min-width:0}.guide-metrics{display:grid;grid-template-columns:minmax(100px, .8fr) minmax(0,1.7fr);margin:8px 0;font-size:13px;line-height:1.6}
+.guide-metrics dt,.guide-metrics dd{border-bottom:1px solid #e0e3e5;padding:8px 0;margin:0;overflow-wrap:anywhere}.guide-metrics dt{font-weight:800;padding-right:10px}.guide-metrics small{display:block;color:#5c666d;font-size:12px;font-weight:500}
+.guide-chain{display:grid;gap:6px;margin:12px 0}.guide-chain>div{border-left:3px solid #3f484e;background:#f1f3f4;padding:9px 12px;display:grid;gap:3px;font-size:13px;line-height:1.5}.guide-chain span{color:#444d53}
+.guide-warning{background:#fff1df;border:1px solid #b55c00;border-left:5px solid #d57615;padding:12px;color:#713700}.guide-warning p{color:#713700;margin-bottom:0}.guide-note{color:#4e5961!important;font-size:12px!important}
+.mc-help-dialog{width:min(1100px,94vw);max-width:94vw;max-height:90vh;overflow:auto;padding:0 25px 22px;border:1px solid #7f8a91;margin:auto}.mc-help-dialog::backdrop{background:#000b}.mc-help-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid #cfd4d7;padding:12px 0;margin-bottom:16px;font-size:12px;font-weight:800}.mc-help-dialog .dark-btn{padding:8px 12px}.eng-footer .mc-help-button{white-space:nowrap}
+@media(max-width:760px){.guide-grid{grid-template-columns:1fr;gap:24px}.mc-help-dialog{padding:0 15px 15px}}
