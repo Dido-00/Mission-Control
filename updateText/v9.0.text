@@ -1,0 +1,12 @@
+MISSION CONTROL / STARSHIP FLIGHT 15
+Batch 9.0 — Final Release
+2026-12-15
+
+1. 統一飛行 HUD、MISSION LOG、最後訊號與結算歷史的模擬 T+ 時間。
+2. 右下角改為 MISSION PROGRESS（%），不再顯示另一套秒數。正常任務結束 T+01:48:10；虛構示意，非真實任務時間。
+3. 引擎點火依當前像素圖影格切換；NO SIGNAL 時顯示 NO DATA。
+4. 保留既有結尾轉場、首頁、所有核心規則及 AI 後端 v8.2；不新增彩蛋。
+5. README 更新；保留 v1–v8 歷史紀錄。
+
+安裝：覆蓋同路徑的檔案，保留 index.html 中既有 ending-transition 引用。
+在現有 index.html 中將 ?v=8.2 替換為 ?v=9.0，首頁版本文字 v8.2 改為 v9.0；不要刪除結尾轉場的 CSS/JS。若原本版本字串不同，依實際版本替換。
