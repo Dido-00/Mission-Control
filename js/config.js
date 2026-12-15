@@ -3,5 +3,6 @@
 window.MC_ASSETS = Object.freeze({
   home: 'assets/starship_home.png',
   rocket: 'assets/starship.launch.png',
+  homeCredit: 'https://www.spacex.com/vehicles/starship',
   rocketCredit: 'Morethan3D — SPACESHIP-S9'
 });
