@@ -3,7 +3,7 @@
   position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
   background:
     linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
-    url("../assets/endTran.webp") center / cover no-repeat;
+    url("../assets/endTran.jpeg") center / cover no-repeat;
   background-color: #000;
   color: #fff;
   isolation: isolate; outline: none;
