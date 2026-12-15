@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const views = ['home','tutorial','control'];
-  const titles = {home:'home-title',tutorial:'tutorial-title',control:'control-title'};
+  const views = ['home','tutorial','guide','control'];
+  const titles = {home:'home-title',tutorial:'tutorial-title',guide:'guide-title',control:'control-title'};
   const overlay = $('transition'), canvas = $('smoke'), ctx = canvas.getContext('2d'), rocket = $('flying-rocket'), white = $('whiteout');
   let current = 'home', busy = false, frame = 0, particles = [], startTime = 0, last = 0, carry = 0, w = 0, h = 0, dpr = 1, originalOverflow = '';
   // UI navigation and home-screen artwork; gameplay lives in MC_GAME.
@@ -33,6 +33,11 @@
     if(focus) $(titles[name]).focus({preventScroll:true});
   }
   document.querySelectorAll('[data-route]').forEach(btn => btn.addEventListener('click', () => { if(!busy) showView(btn.dataset.route); }));
+  // In-game help is a dialog, not a route: no game rerender or day advancement.
+  const help=$('mc-help-dialog');let helpOpener=null;
+  document.addEventListener('click',e=>{const button=e.target.closest('[data-mc-help]');if(!button||help.open)return;helpOpener=button;const copy=$('mc-guide-content').cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));$('mc-help-content').replaceChildren(copy);help.showModal();help.scrollTop=0;$('mc-help-close').focus();});
+  $('mc-help-close').addEventListener('click',()=>help.close());
+  help.addEventListener('close',()=>{if(helpOpener?.isConnected)helpOpener.focus({preventScroll:true});helpOpener=null;});
   function resize() {
     w = innerWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);

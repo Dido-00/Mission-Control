@@ -12,7 +12,7 @@ async function request(payload){
  if(location.protocol==='file:')throw Error('請用 START_AI.bat 開啟網站，不能直接以檔案模式使用 AI。');
  const url=endpoint();if(url.origin!==location.origin&&url.protocol!=='https:')throw Error('遠端 AI 後端必須使用 HTTPS。');
  if(url.origin!==location.origin&&!accessCode){accessCode=window.prompt('請輸入老師／小組提供的 AI 後端通行碼（不是 API 金鑰）')||'';if(!accessCode)throw Error('未提供通行碼，仍可繼續遊戲。');}
- // Keep the cold-start wait separate from the provider's 75s timeout. No automatic paid retries.
+ // Keep the cold-start wait separate from the provider's 75s timeout. The server may retry an invalid generated reply once, within its call cap.
  if(url.origin!==location.origin)await warmup();
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),config.timeoutMs);
  try{
