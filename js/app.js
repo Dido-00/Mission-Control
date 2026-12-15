@@ -5,13 +5,13 @@
   const titles = {home:'home-title',tutorial:'tutorial-title',control:'control-title'};
   const overlay = $('transition'), canvas = $('smoke'), ctx = canvas.getContext('2d'), rocket = $('flying-rocket'), white = $('whiteout');
   let current = 'home', busy = false, frame = 0, particles = [], startTime = 0, last = 0, carry = 0, w = 0, h = 0, dpr = 1, originalOverflow = '';
-  // This is UI navigation only. Shared gameState is deliberately introduced in batch 02.
+  // UI navigation and home-screen artwork; gameplay lives in MC_GAME.
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const config = window.MC_ASSETS || {};
   const applied = { home:false, rocket:false };
   function updateCredits() {
     const credits = [];
-    if (applied.home && config.homeCredit) credits.push('背景：' + config.homeCredit);
+    if (applied.home) credits.push('背景：' + (config.homeCredit || '來源待確認'));
     if (applied.rocket) credits.push('飛行星艦：' + (config.rocketCredit || '來源待補'));
     else if (config.rocketCredit) credits.push('星艦素材來源：' + config.rocketCredit + '（待置入圖片）');
     $('asset-credit').textContent = credits.join('；');
@@ -27,6 +27,8 @@
     if (!views.includes(name)) return;
     current = name;
     views.forEach(id => { $(id).hidden = id !== name; });
+    if(name==='home') window.MC_HOME_TITLE?.resume();
+    else window.MC_HOME_TITLE?.pause();
     window.scrollTo(0,0);
     if(focus) $(titles[name]).focus({preventScroll:true});
   }
@@ -91,6 +93,7 @@
   }
   function launch() {
     if(busy || current!=='home') return;
+    window.MC_HOME_TITLE?.pause();
     if(reduceMotion.matches || !ctx){showView('tutorial');return;}
     busy=true;particles=[];carry=0;startTime=0;last=0;white.style.opacity='0';
     originalOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
@@ -103,4 +106,6 @@
   window.addEventListener('resize',()=>{if(busy)resize();});
   reduceMotion.addEventListener?.('change',e=>{if(e.matches&&busy)finish();});
   showView('home',false);
+  // Non-blocking wake-up; never requires an access code or spends an API request.
+  window.MC_AI_CLIENT?.warmup();
 })();

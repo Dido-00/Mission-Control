@@ -13,7 +13,7 @@
     engineering:{baseReliability:null,currentIndex:0,projects:RULES.projects.map((name,i)=>({id:i+1,name,plannedDays:10,daysCompleted:0,completion:0,reliability:null,qualityAdjustment:0,dailyRecords:[],status:'not_started'}))},
     testing:{riskMultiplier:null,currentGroup:0,daysCompleted:0,emergencyRepairUsed:false},
     componentRisks:{},eventHistory:[],usedEventIds:[],history:[],
-    advisor:{remaining:RULES.advisorLimit,history:[]},
+    advisor:{remaining:RULES.advisorLimit,history:[],notice:null},
     missions:{heavy:'not_started',satellites:'not_started',ship:'not_started',deployedCount:0}});
   let state=newState();
   const engineering=window.MC_CREATE_ENGINEERING(()=>state);

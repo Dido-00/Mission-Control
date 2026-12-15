@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0a0e13"><title>Mission Control / Starship Flight 15</title><link rel="stylesheet" href="css/main.css"><script defer src="js/config.js"></script>
-<link rel="stylesheet" href="css/planning.css">
-<link rel="stylesheet" href="css/engineering.css">
-<script defer src="js/engineering-events.js"></script>
-<script defer src="js/engineering-engine.js"></script>
-<link rel="stylesheet" href="css/testing.css">
-<script defer src="js/testing-events.js"></script>
-<script defer src="js/testing-engine.js"></script>
-<link rel="stylesheet" href="css/flight.css">
-<script defer src="js/flight-engine.js"></script>
-<link rel="stylesheet" href="css/ai.css">
-<script defer src="js/ai-config.js"></script>
-<script defer src="js/ai-engine.js"></script>
-<script defer src="js/ai-client.js"></script>
-<script defer src="js/ai-ui.js"></script>
-<script defer src="js/game-state.js"></script>
-<script defer src="js/engineering-ui.js"></script>
-<script defer src="js/testing-ui.js"></script>
-<link rel="stylesheet" href="css/debrief.css">
-<script defer src="js/debrief-engine.js"></script>
-<script defer src="js/debrief-ui.js"></script>
-<script defer src="js/planning.js"></script>
-<link rel="stylesheet" href="css/visual-polish.css">
-<script defer src="js/app.js"></script>
-</script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0a0e13"><title>Mission Control / Starship Flight 15</title><link rel="stylesheet" href="css/main.css?v=8.0"><script defer src="js/config.js?v=8.0"></script>
+<link rel="stylesheet" href="css/planning.css?v=8.0">
+<link rel="stylesheet" href="css/engineering.css?v=8.0">
+<script defer src="js/engineering-events.js?v=8.0"></script>
+<script defer src="js/engineering-engine.js?v=8.0"></script>
+<link rel="stylesheet" href="css/testing.css?v=8.0">
+<script defer src="js/testing-events.js?v=8.0"></script>
+<script defer src="js/testing-engine.js?v=8.0"></script>
+<link rel="stylesheet" href="css/flight.css?v=8.0">
+<script defer src="js/flight-engine.js?v=8.0"></script>
+<script defer src="js/flight-ui.js?v=8.0"></script>
+<link rel="stylesheet" href="css/ai.css?v=8.0">
+<script defer src="js/ai-config.js?v=8.0"></script>
+<script defer src="js/ai-engine.js?v=8.0"></script>
+<script defer src="js/ai-client.js?v=8.0"></script>
+<script defer src="js/ai-ui.js?v=8.0"></script>
+<script defer src="js/game-state.js?v=8.0"></script>
+<script defer src="js/engineering-ui.js?v=8.0"></script>
+<script defer src="js/testing-ui.js?v=8.0"></script>
+<link rel="stylesheet" href="css/debrief.css?v=8.0">
+<script defer src="js/debrief-engine.js?v=8.0"></script>
+<script defer src="js/debrief-ui.js?v=8.0"></script>
+<script defer src="js/planning.js?v=8.0"></script>
+<link rel="stylesheet" href="css/visual-polish.css?v=8.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="home-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,900&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/home-title.css?v=8.1">
+<script defer src="js/home-title.js?v=8.1"></script>
+<script defer src="js/app.js?v=8.1"></script>
+</head>
+<link rel="stylesheet" href="css/ending-transition.css">
+<script defer src="js/ending-transition.js"></script>
 <body>
 <main id="app">
 <section class="view home" id="home" aria-labelledby="home-title">
@@ -35,25 +43,28 @@
     <h1 id="home-title" tabindex="-1">
         MISSION<br>CONTROL
     </h1>
-    <p class="home-subtitle">STARSHIP FLIGHT 15</p>
+    <p class="home-subtitle">STARSHIP<br>FLIGHT 15</p>
+    <svg class="home-type" id="home-type" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
     </div>
     <aside class="references" aria-label="參考資料及圖片來源">
       <h2>參考資料</h2>
       <a class="ref-row" href="https://www.spacex.com/vehicles/starship/" target="_blank" rel="noopener noreferrer">SpaceX — Starship ↗</a>
       <a class="ref-row" href="https://www.spacex.com/launches" target="_blank" rel="noopener noreferrer">SpaceX — Launches ↗</a>
       <a class="ref-row" href="https://morethan3d.com/product/spacecraft-and-rockets/spaceships/spaceship-s9/" target="_blank" rel="noopener noreferrer">Morethan3D — SPACESHIP-S9 ↗</a>
+      <a class="ref-row" href="https://www.youtube.com/watch?v=b9rQXkmgkdA&amp;t=84210s" target="_blank" rel="noopener noreferrer">YouTube — 任務直播 ↗</a>
+      <a class="ref-row" href="https://www.nasa.gov/events/" target="_blank" rel="noopener noreferrer">NASA — Events ↗</a>
       <p class="ref-credit" id="asset-credit">星艦圖片來源：Morethan3D</p>
     </aside>
   </div>
   <div class="home-bottom">
-    <div><button class="start-button" id="start" type="button"><span>START</span><span aria-hidden="true">↗</span></button><p class="start-caption">開始任務 / 進入遊戲說明</p></div>
+    <div><button class="start-button" id="start" type="button"><span>START</span><span aria-hidden="true">↗</span></button><p class="start-caption">開始任務 / 進入遊戲說明 · v8.1</p></div>
   </div>
 </section>
 <section class="view tutorial light" id="tutorial" hidden aria-labelledby="tutorial-title">
   <header class="light-header"><div class="wordmark"><span class="mark"></span> MISSION CONTROL <span class="brand-sub">/ FLIGHT 15</span></div><span class="edition">MISSION BRIEFING &nbsp; / &nbsp; 00</span></header>
   <div class="brief-wrap"><div class="brief-intro"><div><div class="kicker"><span class="rule"></span> BEFORE YOU BEGIN</div><h1 id="tutorial-title" tabindex="-1">任務簡報</h1><p>你將擔任 Starship Flight 15 的任務負責人，在有限的資金與時間內完成準備，並承擔每一次選擇的後果。</p></div><div class="brief-stat"><div><strong>60</strong><span>計畫準備天數<br>可因決策而延期</span></div><div><strong>100</strong><span>初始資金<br>允許負債</span></div><div><strong>3</strong><span>任務目標<br>獨立判定</span></div></div></div>
-  <div class="brief-grid"><section class="brief-panel"><div class="section-label"><span>01 / OBJECTIVES</span><span>任務目標</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">↶</div><div><h3>Super Heavy 返回</h3><p>分離後使助推器完成回收。</p></div><span>01</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">✳</div><div><h3>衛星部署</h3><p>成功部署 26 顆衛星；結果為 26/26 或 0/26。</p></div><span>02</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">↓</div><div><h3>Starship 返回</h3><p>使星艦完成再入與返回任務。</p></div><span>03</span></div><div class="how-to"><div class="section-label"><span>02 / DECISION SUPPORT</span><span>決策方式</span></div><p><strong>選擇，再確認。</strong> 工程與測試階段發生事件時，先選擇方案、檢視費用與風險，最終確認才會執行。</p><p><strong>AI 顧問：每局 6 次有效諮詢。</strong> AI 可分析當前與歷史資訊，但不能預知未來或代替你決策。結算時另有一次免費檢討。</p></div></section>
-  <section class="brief-panel flow"><div class="section-label"><span>03 / MISSION FLOW</span><span>遊戲流程</span></div><ol class="flow-list"><li><span class="flow-no">01</span><div><h3>計畫 <small>PLANNING</small></h3><p>分配員工、工程與測試預算。</p></div><strong>5 天</strong></li><li><span class="flow-no">02</span><div><h3>工程 <small>ENGINEERING</small></h3><p>管理四項工程、員工效率與疲勞，處理 18 個事件。</p></div><strong>40 天</strong></li><li><span class="flow-no">03</span><div><h3>測試 <small>TESTING</small></h3><p>進行三組測試、處理 6 個事件，降低部件故障風險。</p></div><strong>15 天</strong></li><li><span class="flow-no">04</span><div><h3>發射與飛行 <small>LAUNCH & FLIGHT</small></h3><p>即時監控星艦狀態與檢查點，不暫停、不加速。</p></div><strong>約 140 秒</strong></li><li><span class="flow-no">05</span><div><h3>任務結算 <small>DEBRIEF</small></h3><p>檢視三項目標、資金、延期與董事會評分。</p></div><strong>—</strong></li></ol></section></div>
+  <div class="brief-grid"><section class="brief-panel"><div class="section-label"><span>01 / OBJECTIVES</span><span>任務目標</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">↶</div><div><h3>Super Heavy 返回</h3><p>分離後使助推器完成回收。</p></div><span>01</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">✳</div><div><h3>衛星部署</h3><p>成功部署 26 顆衛星；結果為 26/26 或 0/26。</p></div><span>02</span></div><div class="objective"><div class="objective-icon" aria-hidden="true">↓</div><div><h3>Starship 返回</h3><p>使星艦完成再入與返回任務。</p></div><span>03</span></div><div class="how-to"><div class="section-label"><span>02 / DECISION SUPPORT</span><span>決策方式</span></div><p><strong>選擇，再確認。</strong> 工程與測試階段發生事件時，先選擇方案、檢視費用與風險，最終確認才會執行。</p><p><strong>AI 顧問：每局 6 次有效諮詢。</strong> AI 可分析當前與歷史資訊，但不能預知未來或代替你決策。結算時另有一次不占諮詢額度的檢討。AI 無法使用時，就靠指揮官自己了。</p></div></section>
+  <section class="brief-panel flow"><div class="section-label"><span>03 / MISSION FLOW</span><span>遊戲流程</span></div><ol class="flow-list"><li><span class="flow-no">01</span><div><h3>計畫 <small>PLANNING</small></h3><p>分配員工、工程與測試預算。</p></div><strong>5 天</strong></li><li><span class="flow-no">02</span><div><h3>工程 <small>ENGINEERING</small></h3><p>管理四項工程、員工效率與疲勞，處理 18 個事件。</p></div><strong>40 天</strong></li><li><span class="flow-no">03</span><div><h3>測試 <small>TESTING</small></h3><p>進行三組測試、處理 6 個事件，降低部件故障風險。</p></div><strong>15 天</strong></li><li><span class="flow-no">04</span><div><h3>發射與飛行 <small>LAUNCH & FLIGHT</small></h3><p>即時監控星艦狀態與檢查點，不暫停、不加速。</p></div><strong>約 151 秒（異常時不同）</strong></li><li><span class="flow-no">05</span><div><h3>任務結算 <small>DEBRIEF</small></h3><p>檢視三項目標、資金、延期與董事會評分。</p></div><strong>—</strong></li></ol></section></div>
   <footer class="brief-footer"><button type="button" class="light-btn" data-route="home">← 返回主畫面</button><span>每一項決策都可能改變任務結果。</span><button type="button" class="dark-btn" data-route="control">進入任務控制 <span>→</span></button></footer></div>
 </section>
 <section class="view control" id="control" hidden aria-labelledby="control-title">
