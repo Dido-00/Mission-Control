@@ -6,6 +6,8 @@ const fmt=x=>typeof x==='number'?Number(x.toFixed(4)).toString():String(x??'未�
 const pct=x=>x==null?'未結算':fmt(x)+'%';
 const status={unresolved:'未排除',resolved:'已排除',unprocessed:'未處理',mitigated:'已緩解',treated:'已處理',normal:'常規',normal_repaired:'常規已檢修'};
 const stageNames={engineering:'工程',testing:'測試',debrief:'結算'};
+// Keep the review request compatible with the original hosted gateway too.
+const reviewQuestion='請用繁體中文分四段檢討任務結果、關鍵決策、人機協作和下次改善，合計約三百字。用本局實際事件名稱和選擇說明取捨，不必列出日期或編號。必要數值請直接沿用 facts 原文，不要自行推算。改選不代表採納 AI 建議。資料鍵只放在 evidence，選擇最相關的依據，最多八項。';
 const baseRules=[
  '初始資金100；第一階段總配置不得超過100，後續可負債。每項成功20分，負債每單位扣2分、延期每天扣3分，財務和工期各20分且不低於0。',
  '介面以 % 顯示直接加減（百分點），例如效率85% +10% =95%；效率、疲勞為百分點修正，基礎值加上有效修正後限制0–100。D0=當日，D1=當日及隔日，D2=當日及後兩日。',
@@ -17,13 +19,23 @@ const baseRules=[
  '每場工程與測試共6次有效諮詢；3項任務、4項工程、14個部件；第二階段18個事件、第三階段6個事件；計畫5天、工程40天、測試15天。'];
 // Compare numeric magnitudes, not prose semantics. NFKC handles full-width digits.
 function numericValues(text){return (String(text).normalize('NFKC').replace(/(?<=\d),(?=\d{3}(?:\D|$))/g,'').match(/\d+(?:\.\d+)?/g)||[]).map(Number);}
-function unsupportedNumbers(sections,ctx){
+function knownNumbers(ctx){
  // Actual completed records only; never treat the question or prior AI prose as evidence.
  const raw=[...Object.values(ctx.facts).flatMap(f=>[f.label,f.text]),...(ctx.rules||[]),JSON.stringify(ctx.dailyRecords||[]),JSON.stringify(ctx.history||[])].join(' ');
  const values=new Set(numericValues(raw));
  // Permit normal rounding of known fractional values, 0–3 decimal places.
  for(const n of [...values])for(let d=0;d<=3;d++){const k=10**d;values.add(Math.floor(n*k+0.5)/k);}
- return [...new Set(numericValues(sections.join(' ')).filter(n=>!values.has(n)))];
+ return values;
+}
+// Older gateways verify numbers against fact text and rules only. Use recorded
+// days rather than a date range so delays never become fictitious workdays.
+function addWorkDays(records,add){
+ const engineering=[],testing=[];
+ for(const row of records)(row.stage==='testing'?testing:engineering).push(row.day);
+ const days=[];
+ if(engineering.length)days.push('工程 Day '+engineering.join('、'));
+ if(testing.length)days.push('測試 Day '+testing.join('、'));
+ if(days.length)add('WORK_DAYS','實際完成的工作日',days.join('；'));
 }
 function context(s,game,mode){
  const facts={};const add=(id,label,text)=>{facts[id]={label,text:String(text)};};
@@ -51,14 +63,35 @@ function context(s,game,mode){
  }
  // Only actual history entries, not project eventSchedule, group eventIds or flight RNG schedule.
  const history=(s.history||[]).filter(h=>['PLAN_CONFIRMED','ENGINEERING_EVENT','ENGINEERING_SETTLED','TESTING_EVENT','TESTING_REVIEW','EMERGENCY_REPAIR','LATENT_RISK','LATENT_SKIPPED','TEST_RISK_DISCOVERED','STAGE_ENTERED','LAUNCH_APPROVED'].includes(h.type));
+ if(mode==='review')addWorkDays(s.personnel.dailyRecords,add);
  for(let i=0;i<history.length;i++){const h=history[i];const bits=[`Day ${h.day}`,h.title||h.type,h.eventId||'',h.finalChoice?`初選 ${h.initialChoice||'無'}→最終 ${h.finalChoice} ${h.choiceLabel||''}`:'',h.cost!=null?`費用 ${h.cost}`:'',h.income?`收入 ${h.income}`:'',h.delayDays!=null?`延期 ${h.delayDays} 天`:'',h.finalReliability!=null?`R ${pct(h.finalReliability)}`:'',h.before?.funds!=null?`資金 ${h.before.funds}→${h.after.funds}`:'',h.before?.efficiency!=null?`效率 ${pct(h.before.efficiency)}→${pct(h.after.efficiency)}`:'',h.before?.fatigue!=null?`疲勞 ${pct(h.before.fatigue)}→${pct(h.after.fatigue)}`:'',h.riskAfter?.p!=null?`P ${pct(h.riskBefore?.p)}→${pct(h.riskAfter.p)}`:'',h.risk?.componentName?`${h.risk.componentName} ${status[h.risk.status]||h.risk.status} P₀ ${pct(h.risk.p0)}`:'',h.componentId||''];add('H_'+i,'歷史紀錄',bits.filter(Boolean).join('；'));}
  if(mode==='review'){const events=s.eventHistory||[];add('REVIEW_COUNTS','已發生事件統計',`工程事件 ${events.filter(e=>e.stage==='engineering').length}；測試事件 ${events.filter(e=>e.stage==='testing').length}；部件工程事件 ${events.filter(e=>e.stage==='engineering'&&e.risk).length}；事件支出 ${fmt(events.reduce((a,e)=>a+(e.cost||0),0))}；日誌已完成紀錄 ${s.personnel.dailyRecords.length} 筆。`);const d=window.MC_DEBRIEF_RULES.summarize(s);add('RESULT','任務與董事會',`${d.rating} ${d.successful}/3；董事會 ${d.grade} ${d.total}/100；任務 ${d.mission}/60、財務 ${d.finance}/20、工期 ${d.schedule}/20；故障部件 ${d.faults}；未解決 ${d.unresolved}`);for(const k of ['heavy','satellites','ship'])add('MISSION_'+k,k,`${s.missions[k]}；${s.flight.results[k]?.reason||'未執行'}${k==='satellites'?'；'+s.missions.deployedCount+'/26':''}`);for(const [i,h] of s.flight.log.entries())add('FLIGHT_'+i,'飛行紀錄',`${fmt(h.time)}s；${h.text}`);add('COLLAB','人機協作',`諮詢 ${d.collaboration.consultations}；採納 ${d.collaboration.adopted}；未採納 ${d.collaboration.rejected}；改選 ${d.collaboration.changed}；採納率 ${d.collaboration.rate==null?'N/A':pct(d.collaboration.rate)}`);}
  return {facts,allowedRecommendations:allowed,rules:baseRules,stage:s.stage,day:s.day,advisorHistory:(s.advisor.history||[]).map(h=>({day:h.day,eventId:h.eventId,question:h.question,recommendation:h.recommendation,answer:h.answer,initialChoice:h.initialChoice})),dailyRecords:clone(s.personnel.dailyRecords),history:clone(history)};
 }
-function validate(reply,ctx,mode){if(!reply||typeof reply!=='object')throw Error('AI 回覆格式不正確');const {recommendation,sections,evidence}=reply;if(recommendation!==null&&(!ctx.allowedRecommendations.includes(recommendation)||mode==='review'))throw Error('AI 建議不是當前可用方案');if(!Array.isArray(sections)||(mode==='review'?sections.length!==4:sections.length<1||sections.length>2)||sections.some(t=>typeof t!=='string'||!t.trim()||t.length>1200))throw Error('AI 回覆段落格式不正確');const unsupported=unsupportedNumbers(sections,ctx);if(unsupported.length)throw Error('AI 回覆含無法在本局資料或規則核對的數字：'+unsupported.slice(0,5).join('、')+'；未採用此回覆');if(!Array.isArray(evidence)||!evidence.length||evidence.length>16||new Set(evidence).size!==evidence.length||evidence.some(k=>!Object.hasOwn(ctx.facts,k)))throw Error('AI 引用的資料不在本局紀錄');if(recommendation&&!evidence.includes('OPTION_'+recommendation))throw Error('建議缺少方案依據');return {recommendation,sections:sections.map(t=>t.trim()),evidence:evidence.map(id=>({id,...ctx.facts[id]}))};}
+function validate(reply,ctx,mode){
+ if(!reply||typeof reply!=='object')throw Error('AI 回覆格式不正確');
+ const {recommendation,sections,evidence}=reply;
+ const values=knownNumbers(ctx);
+ const fact=id=>({id,...ctx.facts[id]});
+ if(mode==='review'){
+  if(!Array.isArray(sections)||!sections.length||sections.length>8)throw Error('AI 檢討段落格式不正確');
+  // Keep positions for the four standard headings, including gaps from the server.
+  const clean=sections.map(t=>typeof t==='string'&&t.length<=1200&&numericValues(t).every(n=>values.has(n))?t.trim():'');
+  if(!clean.some(Boolean))throw Error('AI 未提供可核對的檢討內容，請再試一次。');
+  const keys=Array.isArray(evidence)?evidence.filter(k=>typeof k==='string'&&Object.hasOwn(ctx.facts,k)):[];
+  return {recommendation:null,sections:clean,evidence:[...new Set(keys)].slice(0,16).map(fact)};
+ }
+ if(recommendation!==null&&!ctx.allowedRecommendations.includes(recommendation))throw Error('AI 建議不是當前可用方案');
+ if(!Array.isArray(sections)||sections.length<1||sections.length>2||sections.some(t=>typeof t!=='string'||!t.trim()||t.length>1200))throw Error('AI 回覆段落格式不正確');
+ const unsupported=[...new Set(numericValues(sections.join(' ')).filter(n=>!values.has(n)))];
+ if(unsupported.length)throw Error('AI 回覆含無法在本局資料或規則核對的數字：'+unsupported.slice(0,5).join('、')+'；未採用此回覆');
+ if(!Array.isArray(evidence)||!evidence.length||evidence.length>16||new Set(evidence).size!==evidence.length||evidence.some(k=>!Object.hasOwn(ctx.facts,k)))throw Error('AI 引用的資料不在本局紀錄');
+ if(recommendation&&!evidence.includes('OPTION_'+recommendation))throw Error('建議缺少方案依據');
+ return {recommendation,sections:sections.map(t=>t.trim()),evidence:evidence.map(fact)};
+}
 window.MC_CREATE_ADVISOR=(get,game,transport)=>{let active=null;const pending=()=>{const s=get();return s.stage==='engineering'?game().engineering.current():s.stage==='testing'?game().testing.current():null;};
  async function run(mode,question){const s=get(),a=s.advisor,p=pending();if(active?.state===s)return {ok:false,error:'已有 AI 請求處理中。'};if(mode==='consult'&&(!['engineering','testing'].includes(s.stage)||a.remaining<=0||!p))return {ok:false,error:'目前不能諮詢 AI。'};if(mode==='review'&&(s.stage!=='debrief'||!s.flight?.finished))return {ok:false,error:'尚未完成任務。'};if(mode==='review'&&a.review)return {ok:true,entry:clone(a.review)};question=String(question||'').trim();if(mode==='consult'&&(!question||question.length>600))return {ok:false,error:'請輸入 1–600 字問題。'};const ctx=context(s,game(),mode),token={state:s};active=token;a.notice=null;
  try{const result=validate(await transport({mode,question,context:ctx}),ctx,mode);const now=get(),q=pending();if(now!==s||now.stage!==ctx.stage||now.day!==ctx.day||(mode==='consult'&&(q?.kind!==p.kind||q?.eventId!==p.eventId))){if(now===s)a.notice='畫面已推進，本次 AI 回覆已作廢，不扣諮詢額度。';return {ok:false,stale:true,error:'畫面已推進，本次回覆不計額度。'};}const entry={valid:true,day:s.day,stage:s.stage,eventId:p?.eventId||null,initialChoice:letter(p?.selectedChoice),question,recommendation:result.recommendation,answer:result.sections,evidence:result.evidence};if(mode==='consult'){a.history.push(entry);a.remaining--;}else a.review=entry;return {ok:true,entry:clone(entry)};}catch(e){const error=e.message||'AI 無有效回覆。';if(get()===s)a.notice=error;return {ok:false,error};}finally{if(active===token)active=null;}}
- return Object.freeze({consult:q=>run('consult',q),review:()=>run('review',''),busy:()=>active?.state===get()});};
+ return Object.freeze({consult:q=>run('consult',q),review:()=>run('review',reviewQuestion),busy:()=>active?.state===get()});};
 window.MC_AI_RULES=Object.freeze({context,validate});
 })();

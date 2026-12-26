@@ -1,6 +1,17 @@
 (()=>{'use strict';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function response(e,review=false){return `<div class="mc-ai-response">${e.recommendation?`<strong class="mc-ai-recommend">建議方案 ${esc(e.recommendation)}</strong>`:review?'':'<strong>分析／無指定方案</strong>'}${e.answer.map((t,i)=>`<p>${review?`<b>${['任務結果與原因','關鍵決策','人機協作回顧','下次改善方向'][i]}｜</b>`:i===1?(e.recommendation?'<b>取捨｜</b>':'<b>補充｜</b>'):''}${esc(t)}</p>`).join('')}<details class="mc-ai-evidence"><summary>查看依據（遊戲引擎原始資料）</summary>${e.evidence.map(f=>`<div><b>${esc(f.label)}</b><p>${esc(f.text)}</p></div>`).join('')}</details></div>`;}
+function response(e,review=false){
+ const titles=['任務結果與原因','關鍵決策','人機協作回顧','下次改善方向'];
+ const heading=review?'':e.recommendation?`<strong class="mc-ai-recommend">建議方案 ${esc(e.recommendation)}</strong>`:'<strong>分析／無指定方案</strong>';
+ const paragraphs=e.answer.map((text,i)=>{
+  if(!text)return '';
+  const label=review?(e.answer.length===titles.length?titles[i]:''):(i===1?(e.recommendation?'取捨':'補充'):'');
+  return `<p>${label?'<b>'+label+'｜</b>':''}${esc(text)}</p>`;
+ }).join('');
+ const note=review&&e.answer.includes('')?'<p class="db-small">已略過無法核對或內容不完整的段落。任務成績以上方結算為準。</p>':'';
+ const sources=e.evidence.length?`<details class="mc-ai-evidence"><summary>查看依據（遊戲引擎原始資料）</summary>${e.evidence.map(f=>`<div><b>${esc(f.label)}</b><p>${esc(f.text)}</p></div>`).join('')}</details>`:'';
+ return `<div class="mc-ai-response">${heading}${paragraphs}${note}${sources}</div>`;
+}
 function panel(s){return `<section class="eng-advisor"><h2>AI MISSION ADVISOR<span>任務顧問</span></h2><div class="eng-ai-head"><span class="mc-ai-status" id="mc-ai-status">● AI ADVISOR</span><span>剩餘諮詢 <b id="mc-ai-left">${s.advisor.remaining} / 6</b></span></div><div class="eng-chat mc-ai-chat" id="mc-ai-chat" role="log" aria-live="polite"></div><div class="eng-ai-input"><textarea id="mc-ai-question" maxlength="600" rows="2" placeholder="例如：目前應該省錢還是降低風險？" aria-label="AI 問題"></textarea><button type="button" class="mc-btn" id="mc-ai-ask">Ask AI</button></div><div id="mc-ai-error" class="mc-ai-error" role="status"></div></section>`;}
 let refreshCurrent=null;
 window.addEventListener('mc-ai-settled',()=>refreshCurrent?.());
